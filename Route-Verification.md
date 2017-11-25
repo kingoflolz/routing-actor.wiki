@@ -3,15 +3,17 @@ In an incentivized mesh network, there is an incentive to overadvertise route me
 Index:
 - Local reputation: There is no global database of reputations
 - Provider reputation: Only a node's direct upstream's reputation is taken into account
-- Route reputation: The reputation of all nodes along a route is penalised
+- Route reputation: The reputation of all nodes along a route is penalized
 
 # Local provider reputation
-This is the simplest method and is what Althea will use initially, where a node listens to the advertisement of its neighbors and will apply a "correction factor" for over advertisement. The correction factor is calculated from a function such that with a small difference between advertised and measured, the correction factor is approximately linear (if they advertise 100kbps and you get 99kbps, you will believe that they have a metric of 99kbps), but increases quickly if there is a large difference (if they advertise 100kbps and you get 50kbps, you will believe that they have a metric of 20kbps). This incentivized nodes to advertise accurately as if they over advertise their connection, it will become underutilized.
+This is the simplest method and is what Althea will use initially, where a node listens to the advertisement of its neighbors and will compute an accuracy score, of advertisement/measured. This accuracy score is then multiplied to all broadcasts from that particular node. If a neighbor's accuracy score is below a set fraction, it will be dropped and not peered to anymore.
 
-However, this scheme is open to abuse, as nodes are allowed to advertise whatever metrics they want, and are able to advertise impossible metrics (such as rtt < speed of light delay)
+When actual routing metrics are measured, it will be used for a fixed period of time, determined as a function of the accuracy score of the neighbor, with a less accurate neighbor, the measured routing metrics will be used for a longer period of time.
+
+However, this relies on regular measurements to remote destinations, which does not scale for bandwidth measurements, only latency and packet loss.
 
 # Local provider reputation with verification
-Using PKI and signatures, a route "proof" system can be constructed. For example, look at the following network, where the connection from A -> D is being verified
+Using PKI and signatures, a route "proof" system can be constructed, which only relies on local measurements, thus allowing bandwidth to be measured. For example, look at the following network, where the connection from A -> D is being verified
 
     A - B - C - D
 
@@ -31,7 +33,7 @@ To overcome the problem of multiple colluding nodes, the entire route must be pe
 
 This can be achieved through a signed "over advertisement" bit within the header of the packet (or if the overhead is too high, one in n packets). When the client realize that the connection quality is not as advertised, it will send packets with the bit set to 1 instead of 0. Routers along the way will sample a fraction of packets from each downstream customer and will lower the advertised connection to that downstream provider.
 
-To prevent the client from artificially slowing down an entire path by sending over advertisement packets, all metrics which are advertised can be verified by any router, although the verification is only expected to be performed by edge routers.
+To prevent the client from artificially slowing down an entire path by sending unnecessary over advertisement packets, all metrics which are advertised can be verified by any router, although the verification is only expected to be performed by edge routers.
 
 (This is under the assumption of a pay to forward model, assumptions will be different in a pay for access model)
 
@@ -50,8 +52,8 @@ This provides much stronger security assumptions, that if the colluding nodes ar
 - Easy to implement
 - Low memory use
 ### Cons
-- Allows malicious nodes to reuse their tarnished reputation elsewhere (local reputation only)
-- Can destabilize routing from advertisement of outrageous metrics (edges having negative cost)
+- Can only be used for latency and packet loss
+- Can destabilize routing from advertisement of extreme metrics
 ## Local provider reputation with verification
 ### Pro
 - Prevents negative costs
