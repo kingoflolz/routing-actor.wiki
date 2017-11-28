@@ -1,16 +1,50 @@
 In an incentivized mesh network, there is an incentive to overadvertise route metrics to get more traffic, and thus profit. So a mechanism needs to be put in place to ensure that the route is "as advertised".
 
+# Problem Statement
+Routing verification is effectively the combinations of the problem of detecting a node's real metrics such as bandwidth, latency, and packet loss, along with the problem of dealing with nodes which misbehave in the routing verification protocol. 
+
+For both determining a node's real metrics and for detecting misbehavior in the verification protocol, there are several different approaches, characterized by:
+- Who makes the measurements/observations
+- How to make measurements
+- How to verify the measurements/observations
+- How to act on the measurements/observations
+
+## Althea's verification scheme (does it have a name lol)
+### Metric detection
+- Who makes the measurements/observations: The routing node
+- How to make measurements: Run ping tests at random intervals
+- How to verify the measurements/observations: No need
+- How to act on the measurements/observations: Update routing table, change the node's accuracy metric, (integrate maybe), adjust all future routing metrics from the node, disconnect if too bad
+### Verification protocol misbehavior detection
+That's the beauty and simplicity, there is no need ;) (no internode communication on the verification protocol (maybe? or do we need to give feedback to the nodes when we adjust down, might have to be modified))
+
+## Ester
+### Metric detection
+- Who makes the measurements/observations: Traffic initiated by other nodes, measurements conducted by edge nodes of a subsection of the network
+- How to make measurements: traffic summarisation function to keep a sample of the traffic, combine from all boundary nodes and "conservation of bandwidth" to evaluate packet loss
+- How to verify the measurements/observations (protect against false accusation): Nodes runs traffic summarisation function in parallel to its neighbors, verifies all traffic summarisations and compares them (the difference is the amount of packet loss)
+- How to act on the measurements/observations: disconnects from node if reports are too far off
+### Verification protocol misbehavior detection
+- Who makes the measurements/observations: Itself
+- How to make measurements: collect bandwidth reports from neighbors, including what the neighbor heard from other neighbors.
+- How to verify the measurements/observations (protect against false accusation):
+  * From the perspective of core: Boundary nodes send measurements to core nodes, boundary nodes also send reports to all other boundary nodes to compute a complete in-out traffic sample for the core node. To ensure that the boundary sends the same reports to the core and boundary, every boundary node sends what they received back to the core.
+  * From perspective of boundary: Measure core's metrics through the collection of summaries from neighbors
+the difference is the amount of packet loss
+- How to act on the measurements/observations: If multiple differing signed reports are found for the same time stamp from the same node, disconnect
+
+
 Index:
 - Local reputation: There is no global database of reputations
 - Provider reputation: Only a node's direct upstream's reputation is taken into account
 - Route reputation: The reputation of all nodes along a route is penalized
 
 # Local provider reputation
-This is the simplest method and is what Althea will use initially, where a node listens to the advertisement of its neighbors and will compute an accuracy score, of advertisement/measured. This accuracy score is then multiplied to all broadcasts from that particular node. If a neighbor's accuracy score is below a set fraction, it will be dropped and not peered to anymore.
+This is the simplest method and is what Althea will use initially, where a node listens to the advertisement of its neighbors and will compute an accuracy score, of advertisement/measured. This accuracy score is then multiplied by all broadcasts from that particular node. If a neighbor's accuracy score is below a set fraction, it will be dropped and not peered to anymore.
 
 When actual routing metrics are measured, it will be used for a fixed period of time, determined as a function of the accuracy score of the neighbor, with a less accurate neighbor, the measured routing metrics will be used for a longer period of time.
 
-However, this relies on regular measurements to remote destinations, which does not scale for bandwidth measurements, only latency and packet loss.
+However, this relies on regular measurements to remote destinations, which does not scale for bandwidth measurements, only latency, and packet loss.
 
 # Local provider reputation with verification
 Using PKI and signatures, a route "proof" system can be constructed, which only relies on local measurements, thus allowing bandwidth to be measured. For example, look at the following network, where the connection from A -> D is being verified
