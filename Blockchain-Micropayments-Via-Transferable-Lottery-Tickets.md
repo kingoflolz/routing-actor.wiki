@@ -16,7 +16,7 @@ Ticket numbers (consecutive integers)
 Payable to (pubkey)
 } Signed by Owner
 ```
-These tickets can then be used to pay for small fractions of the value of the lottery smart contract.
+These tickets can then be used to pay for small fractions of the value of the lottery smart contract. The winning ticket number can be calculated as hash(blockhash[-100:]) (possibly open to collusion by miners) or via a on chain random oracle, modulo the number of possible tickets.
 
 However, this implementation runs into the fundamental problem of duplicate ticket numbers. How can someone who receives a payment ensure that they receive a unique (and thus valid) ticket? In the Orchid protocol, an implementation of micropayments, they use a solution where you have to create a deposit n times the value of a lottery ticket. However, this relies on malicious nodes not being able to spend to more than n nodes at a time. If n is set too small, "double spending" would be profitable, and if n is set too big, too much capital is required to participate.
 
