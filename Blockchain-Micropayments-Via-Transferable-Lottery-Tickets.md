@@ -43,7 +43,7 @@ Hash of previous transfer or ticket
 
 Payment {
 Root: Ticket
-Transfers (list of transfers, hash chained together)
+Transfers (list of transfers, 0 or more, hash chained together)
 }
 ```
 
