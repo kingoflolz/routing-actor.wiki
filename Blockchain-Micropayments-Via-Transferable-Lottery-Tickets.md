@@ -12,7 +12,7 @@ The owner creates a lottery contract and deposits some money in it, and can thus
 ```
 Ticket {
 Contract address
-Ticket numbers (one or more)
+Ticket numbers (consecutive integers)
 Payable to (pubkey)
 } Signed by Owner
 ```
@@ -32,6 +32,27 @@ The above solves the problem of a malicious node paying the same ticket number t
 
 However, when the malicious node signs both a ticket to himself, which he does not publish, and a ticket which he publishes to another payee, the blockchain is unaware of the witness situation. Thus, the redemption contract will check how many signitures from bounty hunters it has, and the highest one will be selected.
 
-This scheme can be extended to allow for multi-party value transfer, for example, A pays B and then B pays C with the money from A, without redeeming the ticket on-chain, but that still needs some thought.
+This scheme can be extended to allow for multi-party value transfer, with a more generalized data structure, which consists of a Ticket followed by many Transfers. Transfers can be redeemed on-chain, and the same mechanism for preventing duplicate tickets can be used here, expect it is tracked per transfer instead of per lottery.
+```
+Transfer {
+Contract address (does not need to be stored, implied by ticket)
+Ticket numbers (consecutive integers)
+Payable to (pubkey)
+Hash of previous transfer or ticket
+} Signed by the previous "payable to" in the chain
+
+Payment {
+Root: Ticket
+Transfers (list of transfers, hash chained together)
+}
+```
+
+The problem with this is that the history of a payment needs to be carried around with the payment, with each transaction increasing the size of future transactions. Because of the limitation that ticket numbers need to be continuous (for easy bookkeeping), a naive implementation where ticket numbers are allocated sequentially will cause "fragmentation" and "mixing", where to prove that a sequence of tickets is valid, there needs to be exponential or even superexponential storage and processing growth. This can be solved by allocating the ticket numbers in blocks, within which simple linear allocation can be made. For example, say a $1 ticket has 1 million numbers, and a node has to pay 4 neighbors. By a simple linear allocation, where each payment is a new, completely independent ticket, it would require n times the amount of signature verification to spend n times the micropayment size. However, with the optimisation of breaking the 1 million ticket numbers into say 1000 "blocks" (just an example need to be adjusted), and allocating each new block to a payee, and doing linear allocation within the block, consolidation of the payment can occur. For example, say A is going to pay B $1e-6 lots of times, first A signs B ticket 1, and then ticket 1-2, and then 1-3, with each payment not increasing the size of the storage overhead, until the $1e-3 has been paid. The block size should be tuned to be relatively big, as if no further payments are required to a node, the rest of the block can continue to be used.  
+
+Even if this optimisation is in place, O(n) cryptographic verifications are required, where n is the number of transfers a ticket has gone through. This can be resolved in one of 2 ways. If most payments are back and forth (like where bidirectional payment channels are used), an optimisation where instead of having the transfers state A pay to B, who pays to A, who pays to B ..., a sequence number can be added to a `transfer`, and a `transfer` can be used similarly to a bidirectional payment channel. Secondly, off chain swaps of "dirty" tickets (ones with long history) for clean tickets (ones with short histories) can occur. 
+
+To verify each payment, n hashing functions and n verification operations are required. An old Intel CPU can verify ~20k signatures per core/s, a raspberry pi can do 7k signitures/sec. n should be restricted to maybe 100 or 50, to make verification fast. (In theory this can be outsourced to sign verification nodes if computation is too difficult).
+
+~64B of storage overhead per ticket per transfer, so ~6.4kb at n=100. In theory, this will need to be stored once per payee, and then once per "block" (which should be a large enough value that 6.4k is negligible).
 
 TODO: how bounty hunters are allocated (sharded), what happens when bounty hunters go offline (a bounty hunter is actually many nodes, with some sort of simple consensus system), how tickets can be swapped atomically on chain (for cashing out)
