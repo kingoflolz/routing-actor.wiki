@@ -69,6 +69,14 @@ To verify each payment, n hashing functions and n verification operations are re
 
 ~128B of storage overhead per ticket per transfer, so ~12.8kb at n=100. In theory, this will need to be stored once per payee, and then once per "block" (which should be a large enough value that 6.4k is negligible).
 
+# Witness Sharding
 
+To ensure accurate fraud detection, it is important that a single witness node is responsible for some part of the network, and all witness requests and verification requests are directed towards it. This can be done by sharding, where each witness's "watch" address range is allocated with an on chain smart contract and random oracle, making it difficult to selectively attack a certain portion of the network.
 
-TODO: how bounty hunters are allocated (sharded), what happens when bounty hunters go offline (a bounty hunter is actually many nodes, with some sort of simple consensus system), how tickets can be swapped atomically on chain (for cashing out)
+# Witness Decentralization
+
+However, having a single node as the witness for a network partition has many operational issues, such as having to maintain a very high uptime and backups (any "forgetting" of things signed before means burning the stake). This can be solved by having each witness node, as described in the scheme above, be a collection of nodes, running a DBFT consensus algorithm which maintains a consensus of what things have been signed and thus the root of the commitment merkel trees.
+
+# On-Chain Swaps for Ether
+
+When a node wants to cash out tickets (for example), it would like to exchange some tickets for some ether. It can create a smart contract which implements "the first person to pay x ether into this contract receives a bunch of tickets with merkel root y". Then, the node can publish their tickets to other nodes which may want to trade with it, and if it wants to take the deal, it just needs to send a transaction to the smart contract, and it will receive redeeming rights to the ticket. (This requires some rework on the witness end, that they all need to be eth nodes which can verify "this smart contract exists and has some certain state")
